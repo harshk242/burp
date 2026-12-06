@@ -131,6 +131,14 @@ export function isRetryableTransportOr5xx(reason: RetryReason, error: unknown): 
   return isRetryableReason(reason);
 }
 
+/**
+ * Retries 5xx and network failures but not attempt timeouts: for clients whose single
+ * attempt can use most of the request budget, a retry after a timeout cannot finish.
+ */
+export function isRetryable5xxOrNetwork(reason: RetryReason): boolean {
+  return reason === 'network' || reason === 'http_5xx';
+}
+
 export function getErrorStatus(error: unknown): number | null {
   return axios.isAxiosError(error) ? (error.response?.status ?? null) : null;
 }

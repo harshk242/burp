@@ -1,6 +1,7 @@
 import { describe, it } from 'vitest';
 import { assertSchemaStable } from '../../__test-utils__/schema-validator.js';
 import { PUBCHEM_POLICY, createPubChemClient } from '../client.js';
+import { isRetryableReason } from '../../../shared/http-retry-classify.js';
 import {
   compoundDescriptions,
   compoundRecord,
@@ -14,6 +15,8 @@ const CONTRACT_OVERRIDES = {
   backoffMs: [2_000, 5_000, 10_000],
   totalBudgetMs: 120_000,
   jitter: 0,
+  // The 120s budget leaves room to retry a timed-out attempt too.
+  retryOn: isRetryableReason,
 };
 
 const http = createPubChemClient({ policy: { ...PUBCHEM_POLICY, ...CONTRACT_OVERRIDES } });

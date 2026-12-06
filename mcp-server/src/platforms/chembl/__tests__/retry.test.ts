@@ -15,33 +15,46 @@ afterEach(() => {
 });
 
 describe('CHEMBL_POLICY', () => {
-  it('stays at one attempt, now with a 40s request budget', () => {
-    expect(CHEMBL_POLICY).toMatchObject({ maxAttempts: 1, totalBudgetMs: 40_000, perAttemptTimeoutMs: 30_000 });
+  it('allows up to 3 attempts within a 40s request budget', () => {
+    expect(CHEMBL_POLICY).toMatchObject({ maxAttempts: 3, totalBudgetMs: 40_000, perAttemptTimeoutMs: 30_000 });
   });
 });
 
 describe('ChEMBL tools on the shared retry', () => {
-  it('makes exactly 1 attempt on a 5xx and returns the structured upstream error', async () => {
-    const calls = stubChembl([503, 200]);
+  it.each([502, 503, 'network'] as const)('recovers from a transient %s on the next attempt', async (step) => {
+    const calls = stubChembl([step, 200]);
+    const result = await callTool(handlers, 'get_compound_info', { chembl_id: 'CHEMBL25' });
+    expect(result.isError).toBeUndefined();
+    expect(calls).toHaveLength(2);
+  });
+
+  it('returns the structured upstream error after 3 failed attempts on a 5xx', async () => {
+    const calls = stubChembl([503, 503, 503, 200]);
     const result = await callTool(handlers, 'get_compound_info', { chembl_id: 'CHEMBL25' });
 
     expect(result.isError).toBe(true);
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(3);
     expect(JSON.parse(toolText(result))).toMatchObject({
       error: 'upstream_unavailable',
       reason: 'http_5xx',
       platform: 'chembl',
       status: 503,
-      attempts: 1,
+      attempts: 3,
       retryable_later: true,
     });
   });
 
-  it.each(['network', 'timeout'] as const)('makes exactly 1 attempt on a %s failure', async (step) => {
-    const calls = stubChembl([step, 200]);
+  it('does not retry an attempt timeout, which would overrun the request budget', async () => {
+    const calls = stubChembl(['timeout', 200]);
     const result = await callTool(handlers, 'get_compound_info', { chembl_id: 'CHEMBL25' });
     expect(result.isError).toBe(true);
-    expect(JSON.parse(toolText(result))).toMatchObject({ platform: 'chembl', attempts: 1 });
+    expect(JSON.parse(toolText(result))).toMatchObject({ platform: 'chembl', reason: 'attempt_timeout', attempts: 1 });
+    expect(calls).toHaveLength(1);
+  });
+
+  it.each([400, 404])('does not retry a %s', async (status) => {
+    const calls = stubChembl([status, 200]);
+    await callTool(handlers, 'get_compound_info', { chembl_id: 'CHEMBL25' });
     expect(calls).toHaveLength(1);
   });
 
@@ -72,7 +85,7 @@ describe('get_external_references', () => {
   it('returns the structured error on an outage instead of "not found"', async () => {
     const calls = stubChembl([503]);
     const result = await callTool(handlers, 'get_external_references', { chembl_id: 'CHEMBL25' });
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(3);
     expect(JSON.parse(toolText(result))).toMatchObject({ error: 'upstream_unavailable', platform: 'chembl' });
   });
 });

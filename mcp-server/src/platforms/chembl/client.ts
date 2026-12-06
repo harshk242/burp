@@ -1,5 +1,6 @@
 import axios, { type AxiosAdapter, type AxiosInstance } from 'axios';
 import { attachRetry, type RetryDeps, type RetryPolicy } from '../../shared/http-retry.js';
+import { isRetryable5xxOrNetwork } from '../../shared/http-retry-classify.js';
 import type { ChemblMoleculeProperties } from './types.js';
 
 export interface CompoundSearchResult {
@@ -62,9 +63,11 @@ export interface AssayInfo {
   confidence_score?: number;
 }
 
+// Brief 5xx/network blips are common upstream; retry them with backoff, never a timeout.
 export const CHEMBL_POLICY: RetryPolicy = Object.freeze({
-  maxAttempts: 1,
-  backoffMs: [0],
+  maxAttempts: 3,
+  backoffMs: [1_000, 2_000],
+  retryOn: isRetryable5xxOrNetwork,
   totalBudgetMs: 40_000,
   perAttemptTimeoutMs: 30_000,
 });

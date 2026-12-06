@@ -6,7 +6,7 @@ import { closeClient, createOpenTargetsHttp, initializeClient } from '../client.
 import { toolDefinitions as tools, toolHandlers as handlers } from '../tools.js';
 import { fetchGraphQLSchema } from '../../__test-utils__/graphql-nullability.js';
 import { pace } from '../../__test-utils__/tool-requests.js';
-import { argVariants } from './tool-args.js';
+import { argVariants, rejectsEmpty } from './tool-args.js';
 
 const snapshot = buildClientSchema(JSON.parse(readFileSync(new URL('../../__test-utils__/fixtures/open-targets/schema.json', import.meta.url), 'utf8')));
 const canonical = (schema: typeof snapshot) => printSchema(lexicographicSortSchema(schema));
@@ -27,6 +27,12 @@ describe.each(tools)('$name live handler', (tool) => {
       expect(body.errors ?? []).toEqual([]);
       return response;
     } });
+    if (rejectsEmpty(tool.name, args)) {
+      await expect(handlers[tool.name]!(args)).rejects.toThrow('requires at least one of');
+      expect(requests).toBe(0);
+      closeClient();
+      return;
+    }
     const result = await handlers[tool.name]!(args);
     expect(result).toBeDefined();
     for (const root of ['target', 'disease', 'drug', 'variant', 'study', 'credibleSet']) {

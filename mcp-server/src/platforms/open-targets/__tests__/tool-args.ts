@@ -27,3 +27,10 @@ export const clientSideArgs: Record<string, Record<string, string>> = {
   get_target_literature_occurrences: { size: 'Upstream literature uses cursor paging; rows are limited locally.' },
   search_suggestions: { max_suggestions: 'Fuzzy matching limits suggestions locally after fetching candidates.' },
 };
+
+// Tools that need at least one filter: their required-only call must fail before any request.
+const FILTER_ARGS: Record<string, string[]> = {
+  get_credible_sets: ['study_locus_ids', 'study_ids', 'variant_ids', 'study_types', 'regions'],
+};
+export const rejectsEmpty = (name: string, args: Record<string, unknown>) =>
+  FILTER_ARGS[name]?.every((key) => !Object.hasOwn(args, key)) ?? false;

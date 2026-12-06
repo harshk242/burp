@@ -199,7 +199,7 @@ export const definitions: Tool[] = [
   },
   {
     name: 'get_credible_sets',
-    description: 'Query credible sets with flexible filtering options.',
+    description: 'Query credible sets by credible set, study, variant, study type or region. Requires at least one of these filters.',
     inputSchema: {
       type: 'object',
       properties: {

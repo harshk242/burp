@@ -6,9 +6,9 @@ import { callTool, stubAdapter, toolText } from '../../../shared/__tests__/retry
 
 it('surfaces an indication-fetch failure after a successful molecule lookup', async () => {
   const { adapter, calls } = stubAdapter([200, 503]);
-  init({}, { adapter });
+  init({}, { adapter, retryDeps: { sleep: async () => {} } });
   const result = await callTool(handlers, 'get_drug_info', { chembl_id: 'CHEMBL25' });
-  expect(calls.map((call) => call.url)).toEqual(['/molecule/CHEMBL25.json', '/drug_indication.json']);
+  expect(calls.map((call) => call.url)).toEqual(['/molecule/CHEMBL25.json', ...Array<string>(3).fill('/drug_indication.json')]);
   expect(result.isError).toBe(true);
   expect(JSON.parse(toolText(result))).toMatchObject({ error: 'upstream_unavailable', platform: 'chembl', status: 503 });
 });

@@ -48,23 +48,17 @@ it('limits fuzzy suggestions locally', async () => {
   expect(await read(1)).toHaveLength(1);
   expect(await read(2)).toHaveLength(2);
 });
-it('does not expand nested studies for an empty unfiltered collection', async () => {
-  const recorder = requestRecorder({ data: { credibleSets: { count: 0 } } });
+it('rejects an unfiltered credible set query before sending a request', async () => {
+  const recorder = requestRecorder({ data: { credibleSets: { count: 0, rows: [] } } });
   initializeClient({ adapter: recorder.adapter });
-  await expect(handlers.get_credible_sets!({})).resolves.toEqual({ credibleSets: { count: 0, rows: [] } });
-  expect(recorder.requests).toHaveLength(1);
-  expect((recorder.requests[0]!.body as { query: string }).query).not.toMatch(/study\s*\{/);
+  await expect(handlers.get_credible_sets!({ page_size: 5 })).rejects.toThrow('requires at least one of');
+  await expect(handlers.get_credible_sets!({ study_ids: [] })).rejects.toThrow('requires at least one of');
+  expect(recorder.requests).toHaveLength(0);
 });
-it('keeps the complete selection for nonempty unfiltered collections', async () => {
-  const complete = { credibleSets: { count: 1, rows: [{ studyLocusId: 'locus', study: { id: 'study' } }] } };
-  let requests = 0;
-  initializeClient({ adapter: async (config) => {
-    const query = JSON.parse(config.data).query as string;
-    requests++;
-    return { config, status: 200, statusText: 'OK', headers: {}, data: {
-      data: query.includes('CredibleSetsCount') ? { credibleSets: { count: 1 } } : complete,
-    } };
-  } });
-  await expect(handlers.get_credible_sets!({})).resolves.toEqual(complete);
-  expect(requests).toBe(2);
+it('keeps the complete selection when one filter is given', async () => {
+  const recorder = requestRecorder({ data: { credibleSets: { count: 0, rows: [] } } });
+  initializeClient({ adapter: recorder.adapter });
+  await handlers.get_credible_sets!({ regions: ['19:44900000-45000000'] });
+  expect(recorder.requests).toHaveLength(1);
+  expect((recorder.requests[0]!.body as { query: string }).query).toMatch(/study\s*\{/);
 });

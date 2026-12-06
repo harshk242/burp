@@ -1,6 +1,5 @@
 import { getClient } from '../client.js';
 import { filterNoneValues } from '../utils.js';
-import { path } from '../../../shared/json.js';
 
 export async function getStudyInfo(studyId: string): Promise<unknown> {
   const client = getClient();
@@ -330,16 +329,14 @@ export async function getCredibleSets(
   pageIndex: number = 0,
   pageSize: number = 10
 ): Promise<unknown> {
-  const client = getClient();
-  // The upstream resolver eagerly expands nested study metadata even when an
-  // unfiltered result is empty, causing timeouts. Check emptiness before the
-  // expensive selection, preserving the complete response for nonempty results.
-  if (![studyLocusIds, studyIds, variantIds, studyTypes, regions].some((ids) => ids?.length)) {
-    const summary = await client.query(
-      'query CredibleSetsCount { credibleSets(page: {index: 0, size: 10}) { count } }',
+  // Unfiltered, upstream scans every credible set: on a cold cache that takes longer
+  // than the API gateway's 30s limit and fails with a 502, so require a filter.
+  if (![studyLocusIds, studyIds, variantIds, studyTypes, regions].some((values) => values?.length)) {
+    throw new Error(
+      'get_credible_sets requires at least one of study_locus_ids, study_ids, variant_ids, study_types or regions',
     );
-    if (path(summary, 'credibleSets', 'count') === 0) return { credibleSets: { count: 0, rows: [] } };
   }
+  const client = getClient();
   const query = `
     query CredibleSets(
       $studyLocusIds: [String!],
