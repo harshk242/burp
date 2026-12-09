@@ -2,7 +2,7 @@ import axios from 'axios';
 import { afterAll, describe, expect, it } from 'vitest';
 import { initClient, resetClient } from '../client.js';
 import { platform } from '../index.js';
-import { pace, requestRecorder } from '../../__test-utils__/tool-requests.js';
+import { pace, requestRecorder, transportLedger } from '../../__test-utils__/tool-requests.js';
 import { argVariants } from './tool-args.js';
 import { assertPubChemRequest } from './request-contract.js';
 const transport = axios.getAdapter(axios.defaults.adapter);
@@ -32,6 +32,7 @@ function assertData(path: string[], data: any) {
 }
 async function invoke(name: string, args: Record<string, unknown>) {
   const failures: unknown[] = [];
+  const ledger = transportLedger();
   let calls = 0;
   initClient({}, { adapter: async config => {
     await pace(300); // Every transport call, including follow-ups, stays below 5 req/s.
@@ -41,7 +42,7 @@ async function invoke(name: string, args: Record<string, unknown>) {
       const request = recorder.requests[0]!;
       assertPubChemRequest(request);
       calls++;
-      const response = await transport(config);
+      const response = await ledger.send(config, transport);
       expect(response.status).toBe(200);
       const path = new URL(request.url).pathname.replace('/rest/pug/', '').split('/').filter(Boolean);
       const json = path.at(-1) === 'JSON' || path.at(-1) === 'description';
@@ -52,11 +53,15 @@ async function invoke(name: string, args: Record<string, unknown>) {
         expect(data.IdentifierList.CID.length).toBeLessThanOrEqual(Number(config.params.MaxRecords));
       }
       return response;
-    } catch (error) { failures.push(error); throw error; }
+    } catch (error) {
+      if (!ledger.isTransportError(error)) failures.push(error);
+      throw error;
+    }
   } });
   try {
     const result: any = await platform.handlers[name]!(args);
-    expect(failures).toEqual([]);
+    // A failed attempt the retry recovered is fine; an unrecovered one is not.
+    expect([...failures, ...ledger.unrecovered()]).toEqual([]);
     expect(calls).toBeGreaterThan(0);
     expect(JSON.stringify(result)).not.toMatch(/not (yet )?implemented/i);
     if (name === 'search_compounds') {

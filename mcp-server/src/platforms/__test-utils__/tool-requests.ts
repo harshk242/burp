@@ -1,5 +1,5 @@
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
-import axios, { type AxiosAdapter } from 'axios';
+import axios, { type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { expect } from 'vitest';
 import { argVariants, fullArgs, type Samples, type ToolArgs } from './tool-args.js';
 
@@ -78,3 +78,33 @@ export async function assertArgsAffectRequests(
 
 /** Sequential tests can await this before each real handler invocation. */
 export const pace = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Live contract adapters sit below the client's retry layer, so they see every attempt.
+ * This tracks transport errors per request and clears one only when the same request
+ * later succeeds (a retry recovered it). `unrecovered()` is what the handler never got
+ * past, including errors a batch tool swallowed.
+ */
+export function transportLedger() {
+  const pending = new Map<string, unknown>();
+  const seen = new WeakSet();
+  const key = (config: InternalAxiosRequestConfig) => JSON.stringify([
+    config.method, config.baseURL, config.url, config.params ?? null, typeof config.data === 'string' ? config.data : null,
+  ]);
+  return {
+    async send(config: InternalAxiosRequestConfig, transport: AxiosAdapter): Promise<AxiosResponse> {
+      try {
+        const response = await transport(config);
+        pending.delete(key(config));
+        return response;
+      } catch (error) {
+        if (typeof error === 'object' && error !== null) seen.add(error);
+        pending.set(key(config), error);
+        throw error;
+      }
+    },
+    /** True for an error `send` already tracks, so callers don't count it twice. */
+    isTransportError: (error: unknown) => typeof error === 'object' && error !== null && seen.has(error),
+    unrecovered: () => [...pending.values()],
+  };
+}

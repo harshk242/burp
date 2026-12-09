@@ -2,7 +2,7 @@ import axios from 'axios';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createChemblClient, init, resetClient } from '../client.js';
 import { platform } from '../index.js';
-import { pace, requestRecorder } from '../../__test-utils__/tool-requests.js';
+import { pace, requestRecorder, transportLedger } from '../../__test-utils__/tool-requests.js';
 import { argVariants } from './tool-args.js';
 import { assertChemblRequest, schemas } from './request-contract.js';
 const transport = axios.getAdapter(axios.defaults.adapter);
@@ -30,6 +30,7 @@ function assertFilters(data: any, params: Record<string, unknown>) {
 async function invoke(name: string, args: Record<string, unknown>) {
   let requests = 0;
   const failures: unknown[] = [];
+  const ledger = transportLedger();
   init({}, { adapter: async config => {
     await pace(350);
     try {
@@ -37,17 +38,21 @@ async function invoke(name: string, args: Record<string, unknown>) {
       await recorder.adapter(config);
       assertChemblRequest(recorder.requests[0]!);
       requests++;
-      const response = await transport(config);
+      const response = await ledger.send(config, transport);
       expect(response.status).toBe(200);
       const url = new URL(recorder.requests[0]!.url);
       const data = typeof response.data === 'string' && !url.pathname.endsWith('.sdf') ? JSON.parse(response.data) : response.data;
       assertFilters(data, { ...Object.fromEntries(url.searchParams), ...config.params });
       return response;
-    } catch (error) { failures.push(error); throw error; }
+    } catch (error) {
+      if (!ledger.isTransportError(error)) failures.push(error);
+      throw error;
+    }
   } });
   try {
     const result = await platform.handlers[name]!(args) as any;
-    expect(failures).toEqual([]); // Catch errors swallowed by batch/comparison tools.
+    // Catch errors swallowed by batch/comparison tools; a retry-recovered attempt is fine.
+    expect([...failures, ...ledger.unrecovered()]).toEqual([]);
     expect(requests).toBeGreaterThan(0);
     expect(result).toBeDefined();
     if (name === 'get_compound_structure') expect(result.structure).toBeTruthy();
