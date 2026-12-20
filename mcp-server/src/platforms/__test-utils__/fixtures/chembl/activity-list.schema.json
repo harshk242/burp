@@ -96,7 +96,8 @@
           },
           "modality": {
             "type": "null",
-            "path": "$.activities[].modality"
+            "path": "$.activities[].modality",
+            "optional": true
           },
           "parent_molecule_chembl_id": {
             "type": "string",
