@@ -2,7 +2,8 @@ import { expect } from 'vitest';
 import parameters from '../../__test-utils__/fixtures/reactome/parameters.json' with { type: 'json' };
 import { assertRequestValues, type RecordedRequest } from '../../__test-utils__/tool-requests.js';
 
-// Parameter-only projection fetched from /ContentService/v3/api-docs on 2026-11-13.
+// Parameter-only projection fetched from /ContentService/openapi.json (formerly /v3/api-docs) on 2026-11-13;
+// the interactor path parameter was renamed from {acc} to {id} upstream.
 // Search facet values are published dynamically by /search/facet_query instead.
 export { parameters };
 export function assertReactomeRequest(request: RecordedRequest) {
@@ -36,9 +37,9 @@ export function assertReactomeRequest(request: RecordedRequest) {
   }
   for (const param of allowed.filter(p => p.in === 'query' && p.required)) expect(params).toHaveProperty(param.name);
   if (params.types !== undefined) expect(['Pathway', 'Reaction', 'Protein', 'Complex']).toContain(params.types);
-  if (route?.includes('{id}')) {
+  if (route?.includes('{id}') && !route.startsWith('/interactors/')) {
     const match = new RegExp('^' + route.replace('{id}', '([^/]+)') + '$').exec(path)!;
     expect(decodeURIComponent(match[1]!)).toMatch(/^R-[A-Z]{3}-\d+$/);
   }
-  if (route?.includes('{acc}')) expect(decodeURIComponent(path.split('/').at(-2)!)).toMatch(/^[A-Z0-9]+(?:-\d+)?$/);
+  if (route?.startsWith('/interactors/static/molecule/{id}/')) expect(decodeURIComponent(path.split('/').at(-2)!)).toMatch(/^[A-Z0-9]+(?:-\d+)?$/);
 }
