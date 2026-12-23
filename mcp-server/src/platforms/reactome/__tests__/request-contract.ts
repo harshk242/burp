@@ -2,7 +2,8 @@ import { expect } from 'vitest';
 import parameters from '../../__test-utils__/fixtures/reactome/parameters.json' with { type: 'json' };
 import { assertRequestValues, type RecordedRequest } from '../../__test-utils__/tool-requests.js';
 
-// Parameter-only projection fetched from /ContentService/v3/api-docs on 2026-11-13.
+// Parameter-only projection fetched from /ContentService/openapi.json (formerly /v3/api-docs) on 2026-12-23.
+// The live spec prefixes every path with /ContentService; the keys here omit it..
 // Search facet values are published dynamically by /search/facet_query instead.
 export { parameters };
 export function assertReactomeRequest(request: RecordedRequest) {
