@@ -760,27 +760,50 @@ the diagram below.
   ┌─────────────────────────────────────────────────────────┐
   │              GitHub Actions (test.yml)                   │
   │                                                         │
-  │  Trigger: PR to main / push to main / weekly / manual   │
+  │  Trigger: PR to main/develop, push to develop, nightly, │
+  │  manual, and Deploy (push to main)                      │
   │                                                         │
   │  ┌───────────────────────────────────────────────────┐  │
-  │  │ Unit Tests (every PR + push)                      │  │
+  │  │ App Tests (all triggers except nightly)           │  │
   │  │                                                   │  │
-  │  │  1. Setup Bun + Node.js 24                        │  │
-  │  │  2. bun install                                   │  │
-  │  │  3. TypeScript typecheck (mcp-server)             │  │
-  │  │  4. bun test (mcp-server unit tests)              │  │
-  │  │  5. bun test (app server tests)                   │  │
+  │  │  1. bun install                                   │  │
+  │  │  2. bun test --parallel (app)                     │  │
   │  └───────────────────────────────────────────────────┘  │
   │                                                         │
   │  ┌───────────────────────────────────────────────────┐  │
-  │  │ Contract Tests (weekly Monday 06:00 UTC + manual) │  │
+  │  │ Lint, Typecheck, Migrations & MCP Unit Tests      │  │
+  │  │ (all triggers except nightly)                     │  │
+  │  │                                                   │  │
+  │  │  1. bun install                                   │  │
+  │  │  2. bun run lint, bun run typecheck:all           │  │
+  │  │  3. bun test --parallel (mcp-server)              │  │
+  │  │  4. Drizzle migration check + schema drift guard  │  │
+  │  └───────────────────────────────────────────────────┘  │
+  │                                                         │
+  │  ┌───────────────────────────────────────────────────┐  │
+  │  │ Image Smoke Test (manual, PR to main, Deploy)     │  │
+  │  │                                                   │  │
+  │  │  Builds and boots the production Docker image.    │  │
+  │  └───────────────────────────────────────────────────┘  │
+  │                                                         │
+  │  ┌───────────────────────────────────────────────────┐  │
+  │  │ Contract Tests (nightly 06:00 UTC + manual)       │  │
   │  │                                                   │  │
   │  │  Validates MCP platform integrations against      │  │
   │  │  live external APIs to detect API drift.          │  │
   │  │                                                   │  │
-  │  │  1. bun run test:contracts (mcp-server)           │  │
+  │  │  1. bun run test:contracts (mcp-server): one      │  │
+  │  │  process per API in parallel (PubMed + ClinVar    │  │
+  │  │  share one), then the stdio protocol test         │  │
   │  │  2. Uses real NCBI_API_KEY secret                 │  │
   │  │  3. On failure → upload drift report artifact     │  │
+  │  └───────────────────────────────────────────────────┘  │
+  │                                                         │
+  │  ┌───────────────────────────────────────────────────┐  │
+  │  │ Contract Tests, changed platforms (every PR)      │  │
+  │  │                                                   │  │
+  │  │  Same runner, limited to the platforms the PR     │  │
+  │  │  touches. Failures warn, they do not block.       │  │
   │  └───────────────────────────────────────────────────┘  │
   │                                                         │
   │  Deployment: Fly.io (Dockerfile → shared-cpu-4x)        │
