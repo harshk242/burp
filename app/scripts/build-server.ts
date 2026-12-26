@@ -19,6 +19,8 @@ export async function buildServer(outRoot: string): Promise<string> {
     minify: true,
     sourcemap: "linked",
     external: SERVER_EXTERNALS,
+    // Bun.build inlines NODE_ENV as "production" by default; auth modes must read it at runtime.
+    define: { "process.env.NODE_ENV": "process.env.NODE_ENV" },
   });
   if (!result.success) {
     throw new AggregateError(result.logs, "server bundle failed");
