@@ -48,7 +48,7 @@ bun add -d drizzle-kit@0.31.11 @libsql/client --cwd app  # libsql only for studi
 - **Exact pins, not `^`**: the custom executor (§7) reproduces the `__drizzle_migrations` bookkeeping of `drizzle-orm/src/sqlite-core/dialect.ts` 0.45.4. Upgrades are deliberate and gated by the compatibility test in §10.
 - `generate`/`check` need no driver. `studio`/`pull` need one → `@libsql/client` as devDep.
 - Runtime migrations use `readMigrationFiles()` from `drizzle-orm/migrator` + our executor (no `drizzle-kit migrate`, no native modules).
-- Dockerfile installs from `app/bun.lock` — make sure it is refreshed alongside the root lockfile.
+- Dockerfile installs from the root `bun.lock`, the only lockfile.
 
 ## 3. File layout (each file < 500 LOC)
 

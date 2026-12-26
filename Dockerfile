@@ -1,14 +1,21 @@
 FROM oven/bun:1.5.0-alpine AS base
 WORKDIR /app
 
-FROM base AS mcp-build
-COPY mcp-server/package.json mcp-server/bun.lock ./mcp-server/
-RUN cd mcp-server && bun install
+# The root bun.lock is the only lockfile, so the image ships the versions CI tests.
+# A frozen install needs every workspace manifest, even when filtered to one workspace.
+FROM base AS manifests
+COPY package.json bun.lock ./
+COPY app/package.json ./app/
+COPY app/web/package.json ./app/web/
+COPY mcp-server/package.json ./mcp-server/
+
+FROM manifests AS mcp-build
+RUN bun install --frozen-lockfile --filter bio-mcp-unified
 COPY tsconfig.base.json ./
 COPY mcp-server ./mcp-server
 RUN cd mcp-server && bun run build
 
-FROM base AS web-build
+FROM manifests AS web-build
 # next build runs on Node; no other stage needs it.
 RUN apk add --no-cache nodejs
 
@@ -17,21 +24,20 @@ ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
+RUN bun install --frozen-lockfile --filter burp-web
 # Mirror the repo layout so app/web/tsconfig.json can extend ../../tsconfig.base.json.
-COPY app/web/package.json app/web/bun.lock ./app/web/
-RUN cd app/web && bun install
 COPY tsconfig.base.json ./
 COPY app/shared ./app/shared
 COPY app/web ./app/web
 RUN cd app/web && bun run build
 
-FROM base AS server-build
-COPY app/package.json app/bun.lock ./
-RUN bun install
-COPY app/shared ./shared
-COPY app/server ./server
-COPY app/scripts/build-server.ts ./scripts/
-RUN bun run build:server
+FROM manifests AS server-build
+# Hoisted: the runner copies /app/node_modules, so node-jq must be a real top-level directory.
+RUN bun install --frozen-lockfile --filter burp --linker hoisted
+COPY app/shared ./app/shared
+COPY app/server ./app/server
+COPY app/scripts/build-server.ts ./app/scripts/
+RUN cd app && bun run build:server
 
 FROM base AS runner
 
@@ -41,8 +47,8 @@ COPY --from=mcp-build /app/mcp-server/dist ./mcp-server/dist
 COPY --from=web-build /app/app/web/out ./public
 
 # The bundle must stay at server/index.js: APP_DIR resolves config.yaml and migrations from it.
-COPY --from=server-build /app/dist/server ./server
-COPY --from=server-build /app/server/db/migrations ./server/db/migrations
+COPY --from=server-build /app/app/dist/server ./server
+COPY --from=server-build /app/app/server/db/migrations ./server/db/migrations
 # Runtime externals (node-jq's jq binary) still resolve from node_modules.
 COPY --from=server-build /app/node_modules ./node_modules
 
