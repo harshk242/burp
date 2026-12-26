@@ -6,6 +6,7 @@ package-lock.json
 .mcp.json
 build/
 dist/
+coverage/
 
 # SQLite
 data/

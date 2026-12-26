@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGet } = vi.hoisted(() => ({ mockGet: vi.fn() }));
 
+// oxlint-disable-next-line typescript/no-floating-promises -- vi.mock is hoisted and its factory is synchronous
 vi.mock('../client.js', () => ({
   getClient: () => ({ get: mockGet }),
 }));

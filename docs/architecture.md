@@ -768,7 +768,7 @@ the diagram below.
   │  │  1. Setup Bun + Node.js 20                        │  │
   │  │  2. bun install                                   │  │
   │  │  3. TypeScript typecheck (mcp-server)             │  │
-  │  │  4. vitest run (mcp-server unit tests)            │  │
+  │  │  4. bun test (mcp-server unit tests)              │  │
   │  │  5. bun test (app server tests)                   │  │
   │  └───────────────────────────────────────────────────┘  │
   │                                                         │
@@ -778,7 +778,7 @@ the diagram below.
   │  │  Validates MCP platform integrations against      │  │
   │  │  live external APIs to detect API drift.          │  │
   │  │                                                   │  │
-  │  │  1. vitest with contracts config                  │  │
+  │  │  1. bun run test:contracts (mcp-server)           │  │
   │  │  2. Uses real NCBI_API_KEY secret                 │  │
   │  │  3. On failure → upload drift report artifact     │  │
   │  └───────────────────────────────────────────────────┘  │
