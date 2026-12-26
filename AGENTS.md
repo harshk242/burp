@@ -55,7 +55,7 @@ Then re-clone or `git checkout -- CLAUDE.md`.
 - Outside tests, `no-explicit-any`, the `no-unsafe-*` rules and `no-unsafe-type-assertion` are errors everywhere, including `mcp-server/src/platforms/**`. Type external data at the boundary: take it as `unknown` and narrow it. In mcp-server use `src/shared/json.ts` for upstream responses and `src/shared/args.ts` for tool args; in app use `app/shared/json.ts`; in web use the zod schemas in `app/web/lib/api-schemas.ts`. Don't use `get<T>()` to cast fields you then read.
 
 # Type checking
-- `bun run typecheck:all` checks every tsconfig and fails if a TS/JS file is outside all of them (`scripts/check-typecheck-coverage.ts`). CI runs it.
+- `bun run typecheck:all` runs `bun check` on every tsconfig and fails if a TS/JS file is outside all of them (`scripts/check-typecheck-coverage.ts`). CI runs it.
 - Shared strictness flags live in `tsconfig.base.json` (including `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`); workspace tsconfigs extend it. Do not relax them per workspace.
 - Indexed access is `T | undefined`: narrow it, or use `!` only where a local invariant makes it obvious (say why in a comment outside tests).
 - Optional properties reject explicit `undefined`: declare `x?: T | undefined` on our own types when callers forward optional values; for third-party option objects use `omitUndefined()` (`app/shared/object.ts`) or a conditional spread.

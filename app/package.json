@@ -19,7 +19,7 @@
     "eval:sync": "bun run evals/sync.ts",
     "eval": "bun run evals/run.ts",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.78",

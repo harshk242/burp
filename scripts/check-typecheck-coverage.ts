@@ -5,7 +5,7 @@ import { existsSync } from "fs";
 import { join, relative } from "path";
 
 const REPO_ROOT = join(import.meta.dir, "..");
-const TSC = join(REPO_ROOT, "node_modules", ".bin", "tsc");
+const BUN_CHECK = [process.execPath, "check", "--no-script", "--listFilesOnly"];
 
 const TSCONFIGS = [
   "tsconfig.json",
@@ -31,7 +31,7 @@ const tracked = lines(run(["git", "ls-files", "--cached", "--others", "--exclude
   .filter((file) => existsSync(join(REPO_ROOT, file)));
 const covered = new Set<string>();
 for (const config of TSCONFIGS) {
-  for (const file of lines(run([TSC, "-p", config, "--listFilesOnly"]))) {
+  for (const file of lines(run([...BUN_CHECK, "-p", config]))) {
     covered.add(relative(REPO_ROOT, file));
   }
 }

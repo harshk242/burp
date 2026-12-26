@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
-    "typecheck": "tsc --noEmit --project tsconfig.json && tsc --project tsconfig.scripts.json",
+    "typecheck": "bun check --no-script && bun check --no-script -p tsconfig.scripts.json",
     "start": "node dist/index.js",
     "dev": "tsc --watch",
     "test": "vitest run",
