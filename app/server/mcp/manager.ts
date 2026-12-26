@@ -29,7 +29,7 @@ unifiedEnv.ENABLED_PLATFORMS = enabledPlatforms.map((p) => p.name).join(",");
 export const MCP_SERVERS: MCPServerConfig[] = [
   {
     name: "unified",
-    command: "node",
+    command: process.execPath, // the Bun binary running this server
     args: [`${MCP_SERVERS_BASE}/dist/index.js`],
     env: unifiedEnv,
   },

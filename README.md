@@ -183,7 +183,7 @@ plans/                     # design docs written before each major change
 
 ## Running locally
 
-Requires [Bun](https://bun.sh) and Node 18+ (Node runs the MCP child process).
+Requires [Bun](https://bun.sh) 1.5+ and Node 18+ (`next` and `drizzle-kit` run on Node).
 
 ```bash
 bun install

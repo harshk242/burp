@@ -15,7 +15,7 @@ async function main() {
 
   console.log("Starting MCP server...");
   const transport = new StdioClientTransport({
-    command: "node",
+    command: process.execPath,
     args: [join(appConfig.server.mcp_servers_base, "dist", "index.js")],
     env: definedEntries(process.env),
   });

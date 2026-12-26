@@ -79,12 +79,15 @@ async function invoke(name: string, args: Record<string, unknown>): Promise<any>
 it('compares the allowlist with the live spec and exact facets', async () => {
   const http = createReactomeClient();
   await pace(350);
-  const spec = (await http.get('/v3/api-docs')).data;
+  // Reactome serves the spec at /openapi.json with paths that include the /ContentService prefix.
+  const spec = (await http.get('/openapi.json')).data;
   for (const [route, saved] of Object.entries(parameters)) {
     const method = 'get' in saved ? 'get' : 'post';
-    const live = spec.paths[route][method].parameters.map(({ name, schema, required, ...p }: any) => ({ name, in: p.in, required, schema }));
+    const path = spec.paths[`/ContentService${route}`];
+    expect(path, route).toBeDefined();
+    const live = path[method].parameters.map(({ name, schema, required, ...p }: any) => ({ name, in: p.in, required, schema }));
     expect(live, route).toEqual(('get' in saved ? saved.get : saved.post).parameters);
-    if ('post' in saved) expect(spec.paths[route].post.requestBody).toEqual(saved.post.requestBody);
+    if ('post' in saved) expect(path.post.requestBody).toEqual(saved.post.requestBody);
   }
   await pace(350);
   const facets = (await http.get('/search/facet_query', { params: { query: 'TP53' } })).data;

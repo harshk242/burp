@@ -171,7 +171,7 @@ export async function assertSchemaStable(
     throw new Error(
       `[CONTRACT] Fixture missing: ${fixtureName}\n` +
         'Seed it by running:\n' +
-        '  UPDATE_SNAPSHOTS=true npx vitest run --config vitest.contracts.config.ts',
+        '  UPDATE_SNAPSHOTS=true bun run test:contracts',
     );
   }
 

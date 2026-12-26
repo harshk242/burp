@@ -26,7 +26,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - uses: actions/setup-node@v7
         with:
@@ -43,7 +43,7 @@ jobs:
 
       - name: Run mcp-server unit tests
         working-directory: mcp-server
-        run: bunx vitest run --reporter=verbose
+        run: bun run test
 
       - name: Check Drizzle migrations are consistent
         working-directory: app
@@ -79,7 +79,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - name: Build and smoke-test production image
         run: bun run smoke:image
@@ -93,11 +93,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
+          bun-version: 1.5.0
 
       - name: Install mcp-server dependencies
         working-directory: mcp-server
@@ -105,7 +101,7 @@ jobs:
 
       - name: Run contract tests
         working-directory: mcp-server
-        run: bunx vitest run --config vitest.contracts.config.ts --reporter=verbose
+        run: bun run test:contracts
         env:
           NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
 
@@ -148,12 +144,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         if: steps.changed.outputs.dirs != ''
         with:
-          bun-version: 1.4.4
-
-      - uses: actions/setup-node@v7
-        if: steps.changed.outputs.dirs != ''
-        with:
-          node-version: '24'
+          bun-version: 1.5.0
 
       - name: Install mcp-server dependencies
         if: steps.changed.outputs.dirs != ''
@@ -163,6 +154,6 @@ jobs:
       - name: Run contract tests for changed platforms
         if: steps.changed.outputs.dirs != ''
         working-directory: mcp-server
-        run: bunx vitest run --config vitest.contracts.config.ts --reporter=verbose ${{ steps.changed.outputs.dirs }}
+        run: bun run test:contracts ${{ steps.changed.outputs.dirs }}
         env:
           NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}

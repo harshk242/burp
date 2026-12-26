@@ -32,7 +32,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - uses: actions/setup-node@v7
         with:
@@ -83,8 +83,8 @@ jobs:
                by an external API outage, rate limit, or flaky network call,
                do NOT make changes; just explain your analysis and stop.
             4. Otherwise implement the fix and verify it by re-running the
-               failing suite (mcp-server: `bunx vitest run`, contract tests:
-               `bunx vitest run --config vitest.contracts.config.ts`,
+               failing suite (mcp-server: `bun run test` in mcp-server/, contract tests:
+               `bun run test:contracts` in mcp-server/,
                app: `bun test` in app/, typecheck: `bun run typecheck:all` in the repo root,
                lint: `bun run lint` in the repo root; fix findings in code, do not disable rules).
             5. Create branch `claude/fix-ci-${{ github.event.workflow_run.id }}`,

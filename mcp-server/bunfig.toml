@@ -1,0 +1,4 @@
+[test]
+root = "src"
+coverageReporter = ["text", "lcov"]
+coveragePathIgnorePatterns = ["src/platforms/**", "**/__tests__/**", "**/__test-utils__/**"]

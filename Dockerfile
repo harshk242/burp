@@ -1,7 +1,5 @@
-FROM oven/bun:1.4.4-alpine AS base
+FROM oven/bun:1.5.0-alpine AS base
 WORKDIR /app
-
-RUN apk add --no-cache nodejs npm
 
 FROM base AS mcp-build
 COPY mcp-server/package.json mcp-server/bun.lock ./mcp-server/
@@ -11,6 +9,8 @@ COPY mcp-server ./mcp-server
 RUN cd mcp-server && bun run build
 
 FROM base AS web-build
+# next build runs on Node; no other stage needs it.
+RUN apk add --no-cache nodejs
 
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_API_URL
@@ -35,7 +35,8 @@ RUN bun run build:server
 
 FROM base AS runner
 
-COPY --from=mcp-build /app/mcp-server ./mcp-server
+# Self-contained bundle: no node_modules needed.
+COPY --from=mcp-build /app/mcp-server/dist ./mcp-server/dist
 
 COPY --from=web-build /app/app/web/out ./public
 
