@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "bio": {
-      "command": "node",
+      "command": "bun",
       "args": ["/path/to/burp/mcp-server/dist/index.js"],
       "env": {
         "NCBI_API_KEY": "YOUR_NCBI_API_KEY_HERE"

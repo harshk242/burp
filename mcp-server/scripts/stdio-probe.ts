@@ -10,7 +10,7 @@
 //
 // Usage: bun stdio-probe.ts [--live] -- <server command...>
 //   bun scripts/stdio-probe.ts -- bun src/index.ts
-//   bun /tmp/stdio-probe.ts -- node /app/mcp-server/dist/index.js
+//   bun /tmp/stdio-probe.ts -- bun /app/mcp-server/dist/index.js
 
 const CANONICAL_ID = 'ENSG00000142515';
 const CALL_TIMEOUT_MS = { stub: 15_000, live: 120_000 };

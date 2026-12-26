@@ -6,11 +6,8 @@
     "moduleResolution": "NodeNext",
     "lib": ["ES2022"],
     "types": ["bun", "bun-types/vitest"],
-    "outDir": "./dist",
-    "rootDir": "./src",
+    "noEmit": true,
     "esModuleInterop": true,
-    "declaration": true,
-    "sourceMap": true,
     "resolveJsonModule": true
   },
   "include": ["src/**/*"],
