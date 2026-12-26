@@ -4,18 +4,15 @@ This file documents how to use Codex CLI with the MCP multi-server runner to exe
 
 ## Prerequisites
 
-- Node.js 18+
-- Bun installed
-- `.mcp.json` present in the repo root
-- MCP servers built
+- Bun 1.5+
+- `.mcp.json` in the repo root (copy `.mcp.json.example`; `command` must be `bun`, the bundle does not run on Node)
+- MCP server built
 
-Build the servers you plan to call:
+Build the unified MCP server, which serves every platform:
 
 ```bash
-cd mcp-servers/open-targets && bun install && bun run build && cd ../..
-cd mcp-servers/clinvar && bun install && bun run build && cd ../..
-cd mcp-servers/pubmed && bun install && bun run build && cd ../..
-# Repeat for other servers as needed
+bun install --frozen-lockfile
+bun run --filter bio-mcp-unified build
 ```
 
 ## Local Server Authentication
@@ -54,7 +51,8 @@ verdict meanings, and rerun guidance.
 
 ## Multi-Server Runner
 
-The runner is a lightweight MCP host that starts multiple servers and routes tool calls.
+The runner is a lightweight MCP host that starts the servers in `.mcp.json` and routes tool calls.
+The unified server is named `bio`; its tools are named `<platform>__<tool>`.
 
 Location: `scripts/mcp-multi-runner.ts`
 
@@ -62,13 +60,13 @@ Common commands:
 
 ```bash
 # List configured servers
-node scripts/mcp-multi-runner.ts list-servers
+bun scripts/mcp-multi-runner.ts list-servers
 
 # List tools for a specific server
-node scripts/mcp-multi-runner.ts list-tools open-targets
+bun scripts/mcp-multi-runner.ts list-tools bio
 
 # Call a tool directly
-node scripts/mcp-multi-runner.ts call-tool open-targets search_entities \
+bun scripts/mcp-multi-runner.ts call-tool bio open-targets__search_entities \
   --args '{"query_string":"TP53","entity_names":["target"],"page_index":0,"page_size":5}'
 ```
 
@@ -82,8 +80,8 @@ Example plan file (`use_case_2_plan.json`):
 {
   "steps": [
     {
-      "server": "open-targets",
-      "tool": "search_entities",
+      "server": "bio",
+      "tool": "open-targets__search_entities",
       "args": {
         "query_string": "breast cancer",
         "entity_names": ["disease"],
@@ -92,8 +90,8 @@ Example plan file (`use_case_2_plan.json`):
       }
     },
     {
-      "server": "open-targets",
-      "tool": "search_entities",
+      "server": "bio",
+      "tool": "open-targets__search_entities",
       "args": {
         "query_string": "BRCA1",
         "entity_names": ["target"],
@@ -102,21 +100,21 @@ Example plan file (`use_case_2_plan.json`):
       }
     },
     {
-      "server": "clinvar",
-      "tool": "search_variants_by_gene",
+      "server": "bio",
+      "tool": "clinvar__search_variants_by_gene",
       "args": {
-        "geneSymbol": "BRCA1",
-        "clinicalSignificance": "Pathogenic",
-        "maxResults": 5
+        "gene": "BRCA1",
+        "clinical_significance": "Pathogenic",
+        "max_results": 5
       }
     },
     {
-      "server": "pubmed",
-      "tool": "search_pubmed",
+      "server": "bio",
+      "tool": "pubmed__search_pubmed",
       "args": {
         "query": "\"BRCA1\"[Title/Abstract] AND \"breast cancer\"[Title/Abstract]",
-        "retmax": 5,
-        "retstart": 0
+        "max_results": 5,
+        "start": 0
       }
     }
   ]
@@ -126,12 +124,12 @@ Example plan file (`use_case_2_plan.json`):
 Run the plan:
 
 ```bash
-node scripts/mcp-multi-runner.ts run-plan ./use_case_2_plan.json
+bun scripts/mcp-multi-runner.ts run-plan ./use_case_2_plan.json
 ```
 
 ## Mapping USE_CASES.md to Plans
 
-1. Pick a use case from `USE_CASES.md`.
+1. Pick a use case from `docs/USE_CASES.md`.
 2. Translate each workflow step to a specific MCP tool call.
 3. Write the steps to a JSON plan file.
 4. Run the plan with the multi-server runner.

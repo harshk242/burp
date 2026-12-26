@@ -129,14 +129,14 @@ All other tools are discovered on demand via `system__search_available_tools` (h
 
 ## Configuration
 
-Each server is configured in `/.mcp.json`:
+To use the unified server from an MCP client, copy `.mcp.json.example` to `.mcp.json` (gitignored). The bundle runs on Bun, not Node:
 
 ```json
 {
   "mcpServers": {
-    "<name>": {
-      "command": "node",
-      "args": ["mcp-servers/<name>/dist/index.js"],
+    "bio": {
+      "command": "bun",
+      "args": ["/path/to/burp/mcp-server/dist/index.js"],
       "env": { ... }
     }
   }
@@ -151,7 +151,7 @@ Platforms are defined in `app/server/mcp/platforms.config.ts` with:
 ## Build
 
 ```bash
-bun run build:servers    # Compiles all mcp-servers/*/src → dist/
+bun run --filter bio-mcp-unified build    # Bundles mcp-server/src → mcp-server/dist/index.js
 ```
 
 ## Related Areas

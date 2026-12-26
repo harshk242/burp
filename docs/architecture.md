@@ -87,7 +87,7 @@ Total: ~210+ MCP tools across 10 platforms
 |  |                      |  |  HTTPS  |  +---------------------+  |
 |  |  +----------------+  |  |<------->|                           |
 |  |  | Docker         |  |  |         |  +---------------------+  |
-|  |  | (oven/bun:1.1) |  |  |         |  | Anthropic API       |  |
+|  |  | (oven/bun:1.5) |  |  |         |  | Anthropic API       |  |
 |  |  |                |  |  |         |  | - Claude Haiku 4.5  |  |
 |  |  | Port 3000      |  |  |         |  +---------------------+  |
 |  |  |                |  |  |         |                           |
@@ -123,11 +123,11 @@ Auto-scaling: min 1 machine, auto-start enabled
 
 **Docker Multi-Stage Build:**
 ```
-Stage 1 (mcp-build)     : Compile MCP TypeScript → dist/
+Stage 1 (mcp-build)     : Bundle MCP server → dist/index.js
 Stage 2 (web-build)     : Next.js static export → out/
-Stage 3 (server-build)  : Copy Hono server + deps
+Stage 3 (server-build)  : Bundle Hono server → server/index.js
 Stage 4 (runner)         : Combine all into final image
-                           CMD: bun run server/index.ts
+                           CMD: bun server/index.js
 ```
 
 ---
@@ -197,7 +197,7 @@ Stage 4 (runner)         : Combine all into final image
 ||  |  │Anthropic│ │ Google │    |  |  ┌──────────────┐                    |  ||
 ||  |  │ (chat)  │ │ (chat) │    |  |  │ Unified MCP  │ (child process)   |  ||
 ||  |  └────────┘ └────────┘    |  |  │ Server       │                    |  ||
-||  +----------------------------+  |  │ (Node.js)    │                    |  ||
+||  +----------------------------+  |  │ (Bun)        │                    |  ||
 ||                                  |  └──────────────┘                    |  ||
 ||  +----------------------------+  |                                      |  ||
 ||  |    Tool Search Engine      |  |  ┌──────────────┐                    |  ||
@@ -290,7 +290,7 @@ User                  Frontend            Hono Server           Orchestration   
 
 ```
 +===========================================================================+
-||                    Unified MCP Server (Node.js child process)            ||
+||                    Unified MCP Server (Bun child process)                ||
 ||                    Transport: stdio (JSON-RPC via MCP SDK)               ||
 ||                                                                         ||
 ||  ┌───────────────────────────────────────────────────────────────────┐   ||
@@ -367,7 +367,7 @@ User                  Frontend            Hono Server           Orchestration   
                                            v
                                     ┌──────────────┐
                                     │ Spawn child   │
-                                    │ process (node)│
+                                    │ process (bun) │
                                     │ → unified MCP │
                                     │   server      │
                                     └──────┬───────┘
@@ -765,7 +765,7 @@ the diagram below.
   │  ┌───────────────────────────────────────────────────┐  │
   │  │ Unit Tests (every PR + push)                      │  │
   │  │                                                   │  │
-  │  │  1. Setup Bun + Node.js 20                        │  │
+  │  │  1. Setup Bun + Node.js 24                        │  │
   │  │  2. bun install                                   │  │
   │  │  3. TypeScript typecheck (mcp-server)             │  │
   │  │  4. bun test (mcp-server unit tests)              │  │
