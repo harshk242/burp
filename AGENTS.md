@@ -50,7 +50,7 @@ Then re-clone or `git checkout -- CLAUDE.md`.
 - use bun commands always
 
 # Linting
-- `bun run lint` runs oxlint (type-aware) over all workspaces; config in `.oxlintrc.json`. CI fails on any finding.
+- `bun run lint` runs Bun's built-in linter (`bun lint`, type-aware) over all workspaces; it reads `.oxlintrc.json`. CI fails on any finding.
 - `bun run lint:fix` applies safe autofixes.
 - Outside tests, `no-explicit-any`, the `no-unsafe-*` rules and `no-unsafe-type-assertion` are errors everywhere, including `mcp-server/src/platforms/**`. Type external data at the boundary: take it as `unknown` and narrow it. In mcp-server use `src/shared/json.ts` for upstream responses and `src/shared/args.ts` for tool args; in app use `app/shared/json.ts`; in web use the zod schemas in `app/web/lib/api-schemas.ts`. Don't use `get<T>()` to cast fields you then read.
 

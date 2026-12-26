@@ -5,7 +5,6 @@ import { buildToolRegistry, createServer } from '../server.js';
 import { getToolCallContext } from '../shared/tool-call-context.js';
 import { stubClient } from '../shared/__tests__/retry-test-utils.js';
 import type { PlatformModule, ToolHandler } from '../types.js';
-import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 
 function makePlatform(name: string, toolNames: string[]): PlatformModule {
   return {
@@ -14,7 +13,7 @@ function makePlatform(name: string, toolNames: string[]): PlatformModule {
       name: n,
       description: `${n} description`,
       inputSchema: { type: 'object', properties: {}, required: [] },
-    })) as Tool[],
+    })),
     handlers: Object.fromEntries(
       toolNames.map((n) => [n, async () => ({ tool: n, result: 'ok' })]),
     ),
