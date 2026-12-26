@@ -56,14 +56,12 @@ jobs:
 
       - name: Analyze and fix with Claude
         uses: anthropics/claude-code-action@v1
-        env:
-          NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           show_full_output: true
           claude_args: >-
-            --model claude-sonnet-5-5
-            --effort high
+            --model claude-sonnet-5-6
+            --effort medium
             --max-turns 40
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(bun:*),Bash(bunx:*),Bash(git:*),Bash(gh:*),Bash(cat:*),Bash(tail:*),Bash(head:*)"
           prompt: |
@@ -85,7 +83,7 @@ jobs:
             4. Otherwise implement the fix and verify it by re-running the
                failing suite (mcp-server: `bun run test` in mcp-server/, contract tests:
                `bun run test:contracts` in mcp-server/,
-               app: `bun test` in app/, typecheck: `bun run typecheck:all` in the repo root,
+               app: `bun run test` in app/, typecheck: `bun run typecheck:all` in the repo root,
                lint: `bun run lint` in the repo root; fix findings in code, do not disable rules).
             5. Create branch `claude/fix-ci-${{ github.event.workflow_run.id }}`,
                commit with a Conventional Commit message, push it, and open a PR
